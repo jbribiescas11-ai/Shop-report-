@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Lead Dashboard"/>
+<meta name="theme-color" content="#0B1120"/>
+<title>Lead Dashboard</title>
+<script>
+window.addEventListener('DOMContentLoaded',()=>{
+  const c=document.createElement('canvas');c.width=c.height=180;
+  const ctx=c.getContext('2d');
+  const g=ctx.createLinearGradient(0,0,180,180);
+  g.addColorStop(0,'#1E3A5F');g.addColorStop(1,'#0B1120');
+  ctx.fillStyle=g;ctx.roundRect(0,0,180,180,36);ctx.fill();
+  ctx.font='bold 90px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('⚙️',90,90);
+  const lnk=document.createElement('link');lnk.rel='apple-touch-icon';lnk.href=c.toDataURL();
+  document.head.appendChild(lnk);
+});
+</script>
+<style>
+:root{
+  --bg:#0B1120;--surface:#151E30;--card:#1A2540;--border:#263354;
+  --accent:#F59E0B;--green:#22C55E;--red:#EF4444;--blue:#3B82F6;
+  --text:#F1F5F9;--text2:#94A3B8;--muted:#475569;
+  --safe-top:env(safe-area-inset-top,0px);--safe-bot:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,'SF Pro Display','Inter',system-ui,sans-serif;overscroll-behavior:none;min-height:100dvh;}
+#app{display:flex;flex-direction:column;height:100dvh;}
+#header{background:var(--surface);border-bottom:1px solid var(--border);padding:calc(var(--safe-top) + 14px) 16px 10px;flex-shrink:0;}
+.eyebrow{font-size:10px;font-weight:700;color:var(--accent);letter-spacing:.12em;text-transform:uppercase;margin-bottom:2px;}
+#header h1{font-size:22px;font-weight:800;line-height:1;}
+#header-sub{display:flex;align-items:center;justify-content:space-between;margin-top:6px;}
+#clock-display{font-size:13px;color:var(--text2);font-weight:600;font-variant-numeric:tabular-nums;}
+#shift-block-label{font-size:12px;color:var(--accent);font-weight:700;}
+
+#tab-bar{display:flex;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0;}
+.tab-btn{flex:1;padding:12px 4px;border:none;background:none;color:var(--muted);font-family:inherit;font-weight:700;font-size:12px;cursor:pointer;border-bottom:2.5px solid transparent;transition:color .15s,border-color .15s;}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent);}
+
+#content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(var(--safe-bot) + 20px);}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;margin:10px 14px;overflow:hidden;}
+.card-header{padding:10px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.card-body{padding:12px 14px;}
+
+.task-row{display:flex;align-items:center;gap:10px;padding:11px 10px;border-radius:10px;margin-bottom:6px;background:var(--surface);border:1px solid var(--border);cursor:pointer;transition:background .15s,border-color .15s;-webkit-user-select:none;user-select:none;min-height:44px;}
+.task-row.done{background:#0F2818;border-color:#166534;}
+.task-row:active{opacity:.75;}
+.task-text{font-size:14px;line-height:1.3;flex:1;}
+.task-row.done .task-text{color:var(--muted);text-decoration:line-through;}
+.task-note{font-size:11px;color:var(--muted);margin-top:2px;}
+
+.check-box{width:22px;height:22px;border-radius:6px;flex-shrink:0;border:2px solid var(--muted);background:transparent;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+.check-box.checked{background:var(--green);border-color:var(--green);}
+.check-box svg{display:none;}
+.check-box.checked svg{display:block;}
+
+.ring{transform:rotate(-90deg);flex-shrink:0;}
+.ring-track{fill:none;stroke:var(--border);}
+.ring-fill{fill:none;stroke:var(--accent);stroke-linecap:round;transition:stroke-dasharray .4s ease;}
+.ring-fill.complete{stroke:var(--green);}
+
+.sec-head{background:var(--surface);border-left:3px solid var(--accent);padding:9px 14px;border-radius:10px 10px 0 0;margin:14px 14px 0;font-size:12px;font-weight:700;color:var(--accent);letter-spacing:.06em;}
+.sec-body{background:var(--card);border:1px solid var(--border);border-top:none;border-radius:0 0 10px 10px;padding:14px;margin:0 14px;}
+
+label.fl{display:block;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.07em;text-transform:uppercase;margin-bottom:5px;}
+input.fi,textarea.fi{width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:8px;font-size:14px;font-family:inherit;background:var(--surface);color:var(--text);outline:none;transition:border-color .15s;-webkit-appearance:none;}
+input.fi:focus,textarea.fi:focus{border-color:var(--accent);}
+textarea.fi{resize:vertical;}
+input.fi::placeholder,textarea.fi::placeholder{color:var(--muted);}
+
+.col-head{display:grid;gap:3px;margin-bottom:4px;}
+.col-head span{background:#1E3A5F;color:#93C5FD;font-size:10px;font-weight:700;padding:5px 6px;border-radius:5px;text-align:center;}
+.grid-row{display:grid;gap:3px;margin-bottom:3px;}
+
+.totals-bar{display:flex;gap:20px;padding:9px 12px;background:var(--surface);border-radius:8px;border:1px solid var(--border);margin-top:8px;}
+.totals-bar span{font-size:13px;font-weight:700;color:var(--text2);}
+.totals-bar b{color:var(--accent);}
+
+.btn-primary{width:100%;padding:15px;border-radius:13px;border:none;background:var(--accent);color:#0B1120;font-size:15px;font-weight:800;font-family:inherit;cursor:pointer;margin-top:14px;transition:opacity .15s;min-height:50px;}
+.btn-primary:active{opacity:.8;}
+.btn-primary.success{background:#16a34a;color:#fff;}
+.btn-primary.blue{background:var(--blue);color:#fff;}
+.btn-ghost{width:100%;padding:12px;border-radius:13px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:13px;font-family:inherit;cursor:pointer;margin-top:8px;min-height:44px;}
+.reset-btn{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 13px;color:var(--muted);font-size:12px;font-family:inherit;cursor:pointer;}
+
+.prog-bar-track{background:var(--border);border-radius:99px;height:7px;overflow:hidden;margin-top:6px;}
+.prog-bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),#EF4444);transition:width .4s ease;}
+.prog-bar-fill.complete{background:var(--green);}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.span-2{grid-column:span 2;}
+.mt-10{margin-top:10px;}
+.mt-12{margin-top:12px;}
+.flex-row{display:flex;align-items:center;gap:10px;}
+.flex-1{flex:1;}
+
+/* History tab */
+.hist-card{background:var(--card);border:1px solid var(--border);border-radius:12px;margin:10px 14px;padding:14px;cursor:pointer;transition:border-color .15s;}
+.hist-card:active{opacity:.8;}
+.hist-card h3{font-size:14px;font-weight:700;margin-bottom:4px;}
+.hist-card .meta{font-size:12px;color:var(--text2);}
+.hist-card .stats{display:flex;gap:12px;margin-top:8px;}
+.hist-card .stat{font-size:12px;color:var(--muted);}
+.hist-card .stat b{color:var(--accent);}
+.hist-detail{padding:14px;}
+.hist-back{background:none;border:none;color:var(--accent);font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;padding:4px 0;margin-bottom:12px;display:flex;align-items:center;gap:6px;}
+.hist-section{margin-bottom:16px;}
+.hist-section h4{font-size:12px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:5px;}
+.hist-row{font-size:13px;color:var(--text2);padding:5px 0;border-bottom:1px solid var(--border);display:flex;gap:8px;}
+.hist-row:last-child{border-bottom:none;}
+
+/* Settings tab */
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border);}
+.setting-row:last-child{border-bottom:none;}
+.setting-label{font-size:14px;font-weight:600;}
+.setting-sub{font-size:12px;color:var(--muted);margin-top:2px;}
+
+/* Modal */
+#modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;align-items:flex-end;justify-content:center;}
+#modal-overlay.open{display:flex;}
+#modal-box{background:var(--card);border-radius:20px 20px 0 0;padding:20px 16px calc(var(--safe-bot) + 20px);width:100%;max-width:480px;border:1px solid var(--border);}
+#modal-title{font-size:16px;font-weight:800;margin-bottom:14px;}
+.modal-btn{width:100%;padding:13px;border-radius:12px;border:none;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:8px;}
+.modal-btn.primary{background:var(--accent);color:#0B1120;}
+.modal-btn.danger{background:#7F1D1D;color:#FCA5A5;}
+.modal-btn.cancel{background:var(--surface);color:var(--text2);}
+
+/* Install banner */
+#install-banner{background:#1E3A5F;border-bottom:1px solid var(--accent);padding:10px 14px;display:flex;align-items:center;gap:10px;flex-shrink:0;}
+#install-banner p{font-size:12px;color:var(--text2);flex:1;line-height:1.4;}
+#install-banner b{color:var(--text);}
+#dismiss-banner{background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;padding:4px;}
+
+/* Shift timer */
+.shift-progress{background:var(--card);border:1px solid var(--border);border-radius:12px;margin:10px 14px;padding:12px 14px;}
+.shift-timeline{display:flex;align-items:center;margin-top:10px;position:relative;}
+.shift-timeline-bar{flex:1;height:4px;background:var(--border);border-radius:99px;position:relative;}
+.shift-timeline-fill{position:absolute;left:0;top:0;height:100%;background:var(--accent);border-radius:99px;transition:width .5s ease;}
+.shift-dot{position:absolute;top:50%;transform:translate(-50%,-50%);width:12px;height:12px;border-radius:50%;background:var(--accent);border:2px solid var(--bg);}
+
+/* Quick-fill btn */
+.quick-fill-btn{background:var(--blue);color:#fff;border:none;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;}
+
+/* Pill badge */
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;}
+.pill.present{background:#14532D;color:var(--green);}
+.pill.absent{background:#7F1D1D;color:#FCA5A5;}
+
+/* Weekly summary */
+.week-header{background:var(--card);border:1px solid var(--border);border-radius:12px;margin:10px 14px;padding:14px;}
+.week-stat-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px;}
+.week-stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center;}
+.week-stat .val{font-size:20px;font-weight:800;color:var(--accent);}
+.week-stat .lbl{font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-top:2px;}
+.week-stat.good .val{color:var(--green);}
+.week-stat.bad  .val{color:var(--red);}
+.day-card{background:var(--card);border:1px solid var(--border);border-radius:12px;margin:6px 14px;overflow:hidden;}
+.day-card-header{padding:10px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;cursor:pointer;}
+.day-card-header h3{font-size:14px;font-weight:700;}
+.day-card-header .day-meta{font-size:12px;color:var(--text2);}
+.day-card-body{padding:12px 14px;}
+.eff-bar-track{background:var(--border);border-radius:99px;height:5px;overflow:hidden;margin-top:4px;}
+.eff-bar-fill{height:100%;border-radius:99px;transition:width .4s ease;}
+.seq-row{display:grid;grid-template-columns:2fr 2fr 1fr;gap:4px;margin-bottom:4px;}
+.seq-row-header{display:grid;grid-template-columns:2fr 2fr 1fr;gap:4px;margin-bottom:6px;}
+.seq-row-header span{background:#1E3A5F;color:#93C5FD;font-size:10px;font-weight:700;padding:4px 6px;border-radius:5px;text-align:center;}
+.add-seq-btn{width:100%;padding:8px;border-radius:8px;border:1px dashed var(--border);background:transparent;color:var(--muted);font-size:12px;font-family:inherit;cursor:pointer;margin-top:6px;}
+.day-totals{display:flex;gap:12px;padding:8px 10px;background:var(--surface);border-radius:8px;border:1px solid var(--border);margin-top:8px;}
+.day-totals span{font-size:12px;font-weight:700;color:var(--text2);}
+.day-totals b{color:var(--accent);}
+.day-totals .eff-good{color:var(--green);}
+.day-totals .eff-bad{color:var(--red);}
+.del-btn{background:none;border:none;color:var(--muted);font-size:14px;cursor:pointer;padding:4px;flex-shrink:0;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="install-banner">
+    <span style="font-size:22px">📱</span>
+    <p><b>Add to Home Screen</b> — tap <b>Share → Add to Home Screen</b> in Safari for the full app</p>
+    <button id="dismiss-banner">✕</button>
+  </div>
+  <div id="header">
+    <div class="eyebrow">Night Shift Lead</div>
+    <h1>Lead Dashboard</h1>
+    <div id="header-sub">
+      <div id="clock-display">--:-- --</div>
+      <div id="shift-block-label"></div>
+    </div>
+  </div>
+  <div id="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('checklist')">✅ Checklist</button>
+    <button class="tab-btn" onclick="switchTab('report')">📊 Report</button>
+    <button class="tab-btn" onclick="switchTab('weekly')">📅 Weekly</button>
+    <button class="tab-btn" onclick="switchTab('history')">🗂 History</button>
+    <button class="tab-btn" onclick="switchTab('settings')">⚙️ Settings</button>
+  </div>
+  <div id="content">
+    <div id="tab-checklist"></div>
+    <div id="tab-report" style="display:none"></div>
+    <div id="tab-weekly" style="display:none"></div>
+    <div id="tab-history" style="display:none"></div>
+    <div id="tab-settings" style="display:none"></div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div id="modal-overlay" onclick="closeModal(event)">
+  <div id="modal-box">
+    <div id="modal-title"></div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+//  CONSTANTS
+// ══════════════════════════════════════════════
+const BLOCKS=[
+  {id:"pre",  time:"4:30 PM", label:"Pre-Shift",  hour:16,min:30, tasks:[
+    {id:"pre1",text:"Get with day shift"},
+    {id:"pre2",text:"Revise consumables and machines"},
+    {id:"pre3",text:"Prepare pick list for loaders"},
+    {id:"pre4",text:"Prepare material to start running as soon as operators arrive"},
+  ]},
+  {id:"s500", time:"5:00 PM", label:"Shift Start",hour:17,min:0, tasks:[
+    {id:"s1",text:"Get with machine operator about the task of the shift"},
+    {id:"s2",text:"Get with loaders about the material being handled"},
+    {id:"s3",text:"Get with other leads — what material arrived, any hot jobs"},
+    {id:"s4",text:"Measure first piece cut"},
+  ]},
+  {id:"s745", time:"7:45 PM", label:"Break",       hour:19,min:45,tasks:[{id:"b1",text:"15-minute break"}]},
+  {id:"s800", time:"8:00 PM", label:"",             hour:20,min:0, tasks:[
+    {id:"e1",text:"Close the gate"},
+    {id:"e2",text:"Keep everyone on track"},
+    {id:"e3",text:"Help with problems or assist anyone with setbacks"},
+    {id:"e4",text:"Get with loader — see what materials have been found"},
+  ]},
+  {id:"s1000",time:"10:00 PM",label:"",             hour:22,min:0, tasks:[{id:"f1",text:"Get with leads — see if any help is needed"}]},
+  {id:"s1100",time:"11:00 PM",label:"Lunch",        hour:23,min:0, tasks:[{id:"l1",text:"Lunch break"}]},
+  {id:"s1145",time:"11:45 PM",label:"",             hour:23,min:45,tasks:[
+    {id:"g1",text:"Keep everyone on track"},
+    {id:"g2",text:"Clear inside table"},
+    {id:"g3",text:"Make room for day shift"},
+  ]},
+  {id:"s200", time:"2:00 AM", label:"",             hour:2, min:0, tasks:[
+    {id:"h1",text:"Finish strong"},
+    {id:"h2",text:"Assist team"},
+    {id:"h3",text:"Prepare day shift next assessment"},
+  ]},
+  {id:"s300", time:"3:00 AM", label:"Close Out",    hour:3, min:0, tasks:[
+    {id:"i1",text:"Clear out Tekla work"},
+    {id:"i2",text:"Count pieces of the day (loads / cut)"},
+    {id:"i3",text:"Close shop doors"},
+    {id:"i4",text:"Day shift ready to start the day"},
+  ]},
+];
+
+// ══════════════════════════════════════════════
+//  STORAGE
+// ══════════════════════════════════════════════
+function load(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch{return d;}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch{}}
+
+let checked   = load('ld_checked',{});
+let taskNotes = load('ld_task_notes',{});
+let settings  = load('ld_settings',{lead:'',dept:'',teamNames:['','','','','','','','']});
+let history   = load('ld_history',[]);
+
+function mkReport(){
+  return {
+    date:new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'}),
+    lead:settings.lead, dept:settings.dept,
+    prod:Array.from({length:6},(_,i)=>({id:i,job:'',seq:'',loads:'',cuts:'',target:'',notes:''})),
+    att: settings.teamNames.map((n,i)=>({id:i,name:n,present:'',note:''})),
+    issues:Array.from({length:5},(_,i)=>({id:i,time:'',issue:'',action:'',resolved:''})),
+    notes:'',handoff:''
+  };
+}
+let reportData = load('ld_report', mkReport());
+// Patch in saved name/dept if blank
+if(!reportData.lead && settings.lead) reportData.lead=settings.lead;
+if(!reportData.dept && settings.dept) reportData.dept=settings.dept;
+
+// ══════════════════════════════════════════════
+//  CLOCK + SHIFT TIMER
+// ══════════════════════════════════════════════
+function shiftMinutes(h,m){
+  // Shift is 16:30 – 27:00 (3am next day). Normalize AM hours past midnight.
+  let mins = h*60+m;
+  if(h<12) mins+=24*60; // 0-11 AM = next day
+  return mins;
+}
+const SHIFT_START=shiftMinutes(16,30);
+const SHIFT_END  =shiftMinutes(3,0)+24*60; // 3am next day
+
+function currentShiftBlock(nowH,nowM){
+  const now=shiftMinutes(nowH,nowM);
+  let cur=null;
+  for(let i=0;i<BLOCKS.length;i++){
+    const bm=shiftMinutes(BLOCKS[i].hour,BLOCKS[i].min);
+    if(now>=bm) cur=BLOCKS[i];
+  }
+  return cur;
+}
+
+function shiftPct(nowH,nowM){
+  const now=shiftMinutes(nowH,nowM);
+  if(now<SHIFT_START) return 0;
+  if(now>SHIFT_END)   return 100;
+  return Math.round((now-SHIFT_START)/(SHIFT_END-SHIFT_START)*100);
+}
+
+function tickClock(){
+  const now=new Date();
+  const h=now.getHours(),m=now.getMinutes(),s=now.getSeconds();
+  const ampm=h>=12?'PM':'AM';
+  const h12=h%12||12;
+  const pad=n=>String(n).padStart(2,'0');
+  const cl=document.getElementById('clock-display');
+  const bl=document.getElementById('shift-block-label');
+  if(cl) cl.textContent=`${h12}:${pad(m)}:${pad(s)} ${ampm}`;
+  const block=currentShiftBlock(h,m);
+  if(bl) bl.textContent=block?(block.time+(block.label?' · '+block.label:'')):'Off Shift';
+  // Update shift timer if on checklist tab
+  const fill=document.getElementById('shift-fill');
+  if(fill){
+    const pct=shiftPct(h,m);
+    fill.style.width=pct+'%';
+    const dot=document.getElementById('shift-dot');
+    if(dot) dot.style.left=pct+'%';
+    const pctEl=document.getElementById('shift-pct');
+    if(pctEl) pctEl.textContent=pct+'%';
+  }
+}
+setInterval(tickClock,1000);
+tickClock();
+
+// ══════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════
+function esc(s=''){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function ring(pct,size,complete){
+  const r=(size-6)/2,circ=2*Math.PI*r,dash=(pct/100)*circ;
+  return `<svg width="${size}" height="${size}" class="ring">
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" class="ring-track" stroke-width="5"/>
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" class="ring-fill${complete?' complete':''}" stroke-width="5" stroke-dasharray="${dash} ${circ}"/>
+  </svg>`;
+}
+function fi(id,val,ph='',extra=''){
+  return `<input class="fi" id="${id}" value="${esc(val)}" placeholder="${ph}" ${extra} oninput="onRInput(event,'${id}')">`;
+}
+function ta(id,val,ph='',rows=3){
+  return `<textarea class="fi" id="${id}" placeholder="${ph}" rows="${rows}" oninput="onRInput(event,'${id}')">${esc(val)}</textarea>`;
+}
+
+// ══════════════════════════════════════════════
+//  MODAL
+// ══════════════════════════════════════════════
+function openModal(title,body){
+  document.getElementById('modal-title').innerHTML=title;
+  document.getElementById('modal-body').innerHTML=body;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function closeModal(e){
+  if(!e||e.target===document.getElementById('modal-overlay'))
+    document.getElementById('modal-overlay').classList.remove('open');
+}
+window._modalClose=closeModal;
+
+// ══════════════════════════════════════════════
+//  CHECKLIST TAB
+// ══════════════════════════════════════════════
+function renderChecklist(){
+  const allTasks=BLOCKS.flatMap(b=>b.tasks);
+  const totalDone=allTasks.filter(t=>checked[t.id]).length;
+  const totalPct=Math.round(totalDone/allTasks.length*100);
+  const allComplete=totalPct===100;
+  const now=new Date();
+  const spct=shiftPct(now.getHours(),now.getMinutes());
+
+  let html=`
+  <!-- Shift timer -->
+  <div class="shift-progress">
+    <div class="flex-row">
+      <div class="flex-1">
+        <div style="font-weight:700;font-size:14px">Shift Timer</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:1px">4:30 PM – 3:00 AM · <span id="shift-pct">${spct}%</span> through shift</div>
+      </div>
+      <div style="font-size:11px;color:var(--muted)">4:30PM ──── 3AM</div>
+    </div>
+    <div class="shift-timeline" style="margin-top:10px">
+      <div class="shift-timeline-bar">
+        <div class="shift-timeline-fill" id="shift-fill" style="width:${spct}%"></div>
+        <div class="shift-dot" id="shift-dot" style="left:${spct}%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overall progress -->
+  <div class="card" style="margin-top:4px">
+    <div class="card-body flex-row">
+      ${ring(totalPct,54,allComplete)}
+      <div class="flex-1">
+        <div style="font-weight:700;font-size:15px">Shift Progress</div>
+        <div style="color:var(--text2);font-size:13px;margin-top:2px">${totalDone} of ${allTasks.length} tasks done</div>
+        <div class="prog-bar-track">
+          <div class="prog-bar-fill${allComplete?' complete':''}" style="width:${totalPct}%"></div>
+        </div>
+      </div>
+      <button class="reset-btn" onclick="resetChecklist()">Reset</button>
+    </div>
+  </div>`;
+
+  if(allComplete){
+    html+=`<div style="margin:4px 14px;background:#14532D;border:1px solid var(--green);border-radius:10px;padding:12px 16px;color:var(--green);font-weight:700;text-align:center">🎉 Shift complete! Great work, lead.</div>`;
+  }
+
+  BLOCKS.forEach(block=>{
+    const done=block.tasks.filter(t=>checked[t.id]).length;
+    const pct=Math.round(done/block.tasks.length*100);
+    const complete=pct===100;
+    html+=`<div class="card" style="border-color:${complete?'#166534':'var(--border)'}">
+      <div class="card-header">
+        ${ring(pct,36,complete)}
+        <div class="flex-1">
+          <div style="color:var(--accent);font-weight:700;font-size:13px">${block.time}${block.label?' — '+block.label:''}</div>
+          <div style="color:var(--muted);font-size:11px">${done}/${block.tasks.length} done</div>
+        </div>
+      </div>
+      <div class="card-body">`;
+    block.tasks.forEach(task=>{
+      const isDone=!!checked[task.id];
+      const note=taskNotes[task.id]||'';
+      html+=`<div class="task-row${isDone?' done':''}" onclick="toggleTask('${task.id}')" oncontextmenu="return notePrompt(event,'${task.id}')">
+        <div class="check-box${isDone?' checked':''}">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div>
+          <div class="task-text">${esc(task.text)}</div>
+          ${note?`<div class="task-note">📌 ${esc(note)}</div>`:''}
+        </div>
+        <button onclick="event.stopPropagation();notePrompt(event,'${task.id}')" style="background:none;border:none;color:var(--muted);font-size:15px;cursor:pointer;padding:4px;flex-shrink:0" title="Add note">📝</button>
+      </div>`;
+    });
+    html+=`</div></div>`;
+  });
+
+  document.getElementById('tab-checklist').innerHTML=html;
+}
+
+function toggleTask(id){
+  checked[id]=!checked[id];
+  save('ld_checked',checked);
+  renderChecklist();
+}
+
+function resetChecklist(){
+  checked={};
+  save('ld_checked',checked);
+  renderChecklist();
+}
+
+function notePrompt(e,taskId){
+  e.preventDefault();
+  const cur=taskNotes[taskId]||'';
+  openModal('Task Note',`
+    <textarea class="fi" id="note-input" rows="3" placeholder="Add a note to this task...">${esc(cur)}</textarea>
+    <button class="modal-btn primary" onclick="saveNote('${taskId}')">Save Note</button>
+    ${cur?`<button class="modal-btn danger" onclick="saveNote('${taskId}','')">Remove Note</button>`:''}
+    <button class="modal-btn cancel" onclick="closeModal()">Cancel</button>
+  `);
+  return false;
+}
+
+function saveNote(taskId,val){
+  const inp=document.getElementById('note-input');
+  const v = val!==undefined ? val : (inp?inp.value.trim():'');
+  if(v==='') delete taskNotes[taskId]; else taskNotes[taskId]=v;
+  save('ld_task_notes',taskNotes);
+  closeModal();
+  renderChecklist();
+}
+
+// ══════════════════════════════════════════════
+//  REPORT TAB
+// ══════════════════════════════════════════════
+function onRInput(e,id){
+  const val=e.target.value;
+  if(id==='r_date')    reportData.date=val;
+  else if(id==='r_lead')   {reportData.lead=val;settings.lead=val;save('ld_settings',settings);}
+  else if(id==='r_dept')   {reportData.dept=val;settings.dept=val;save('ld_settings',settings);}
+  else if(id==='r_notes')  reportData.notes=val;
+  else if(id==='r_handoff')reportData.handoff=val;
+  else if(id.startsWith('p_')){const[,i,f]=id.split('_');reportData.prod[+i][f]=val;updateTotals();}
+  else if(id.startsWith('a_')){const[,i,f]=id.split('_');reportData.att[+i][f]=val;}
+  else if(id.startsWith('i_')){const[,i,f]=id.split('_');reportData.issues[+i][f]=val;}
+  save('ld_report',reportData);
+}
+
+function updateTotals(){
+  const tl=reportData.prod.reduce((s,r)=>s+(parseFloat(r.loads)||0),0);
+  const tc=reportData.prod.reduce((s,r)=>s+(parseFloat(r.cuts)||0),0);
+  const el=document.getElementById('total_loads');if(el)el.innerHTML=tl;
+  const ec=document.getElementById('total_cuts'); if(ec)ec.innerHTML=tc;
+}
+
+function quickFillAttendance(){
+  reportData.att.forEach(r=>{if(r.name) r.present='✓';});
+  save('ld_report',reportData);
+  renderReport();
+}
+
+function renderReport(){
+  const d=reportData;
+  const tl=d.prod.reduce((s,r)=>s+(parseFloat(r.loads)||0),0);
+  const tc=d.prod.reduce((s,r)=>s+(parseFloat(r.cuts)||0),0);
+
+  const prodRows=d.prod.map((r,i)=>`
+    <div class="grid-row" style="grid-template-columns:2fr 2fr 1fr 1fr 1fr 1.5fr">
+      ${fi(`p_${i}_job`,r.job||'','Job #')}
+      ${fi(`p_${i}_seq`,r.seq||'','Sequence')}
+      ${fi(`p_${i}_loads`,r.loads,'0','style="text-align:center"')}
+      ${fi(`p_${i}_cuts`,r.cuts,'0','style="text-align:center"')}
+      ${fi(`p_${i}_target`,r.target,'0','style="text-align:center"')}
+      ${fi(`p_${i}_notes`,r.notes,'Notes')}
+    </div>`).join('');
+
+  const attRows=d.att.map((r,i)=>`
+    <div class="grid-row" style="grid-template-columns:3fr 2fr 3fr">
+      ${fi(`a_${i}_name`,r.name,'Name')}
+      ${fi(`a_${i}_present`,r.present,'✓ or ✗','style="text-align:center"')}
+      ${fi(`a_${i}_note`,r.note,'e.g. Left at 1am')}
+    </div>`).join('');
+
+  const issueRows=d.issues.map((r,i)=>`
+    <div class="grid-row" style="grid-template-columns:1.2fr 3fr 2.5fr 1fr">
+      ${fi(`i_${i}_time`,r.time,'8:00 PM')}
+      ${fi(`i_${i}_issue`,r.issue,'Describe issue')}
+      ${fi(`i_${i}_action`,r.action,'Action taken')}
+      ${fi(`i_${i}_resolved`,r.resolved,'Y/N','style="text-align:center"')}
+    </div>`).join('');
+
+  document.getElementById('tab-report').innerHTML=`
+    <div class="sec-head">📋 REPORT INFO</div>
+    <div class="sec-body">
+      <div class="grid-2">
+        <div class="span-2"><label class="fl">Date</label>${fi('r_date',d.date)}</div>
+        <div><label class="fl">Lead Name</label>${fi('r_lead',d.lead,'Your name')}</div>
+        <div><label class="fl">Department</label>${fi('r_dept',d.dept,'e.g. Fabrication')}</div>
+      </div>
+    </div>
+
+    <div class="sec-head mt-12">⚙️ PRODUCTION NUMBERS</div>
+    <div class="sec-body">
+      <div class="col-head" style="grid-template-columns:2fr 2fr 1fr 1fr 1fr 1.5fr">
+        <span>Job #</span><span>Sequence</span><span>Loads</span><span>Cuts</span><span>Target</span><span>Notes</span>
+      </div>
+      ${prodRows}
+      <div class="totals-bar">
+        <span>Total Loads: <b id="total_loads">${tl}</b></span>
+        <span>Total Cuts: <b id="total_cuts">${tc}</b></span>
+      </div>
+    </div>
+
+    <div class="sec-head mt-12">
+      <div class="flex-row" style="justify-content:space-between">
+        <span>👥 TEAM ATTENDANCE</span>
+        <button class="quick-fill-btn" onclick="quickFillAttendance()">✓ Mark All Present</button>
+      </div>
+    </div>
+    <div class="sec-body">
+      <div class="col-head" style="grid-template-columns:3fr 2fr 3fr">
+        <span>Team Member</span><span>Present ✓/✗</span><span>Notes</span>
+      </div>
+      ${attRows}
+    </div>
+
+    <div class="sec-head mt-12">⚠️ ISSUES / INCIDENTS</div>
+    <div class="sec-body">
+      <div class="col-head" style="grid-template-columns:1.2fr 3fr 2.5fr 1fr">
+        <span>Time</span><span>Issue / Incident</span><span>Action Taken</span><span>Done?</span>
+      </div>
+      ${issueRows}
+    </div>
+
+    <div class="sec-head mt-12">📝 NOTES & DAY SHIFT HANDOFF</div>
+    <div class="sec-body">
+      <label class="fl">General Notes</label>
+      ${ta('r_notes',d.notes,'Any notes from the shift...')}
+      <div class="mt-10"><label class="fl">Day Shift Handoff</label>
+      ${ta('r_handoff',d.handoff,'What day shift needs to know...')}</div>
+    </div>
+
+    <div style="padding:0 14px">
+      <button class="btn-primary" id="copy-btn" onclick="copyReport()">📋 Copy Report as Text</button>
+      <button class="btn-primary blue" onclick="saveToHistory()" style="margin-top:8px">💾 Save to History</button>
+      <button class="btn-ghost" onclick="clearReport()">🔄 New Report</button>
+      <div style="height:20px"></div>
+    </div>`;
+}
+
+function buildReportText(d){
+  const line='─'.repeat(50);
+  const fp=d.prod.filter(r=>r.job||r.seq);
+  const fa=d.att.filter(r=>r.name);
+  const fi2=d.issues.filter(r=>r.issue);
+  const tl=d.prod.reduce((s,r)=>s+(parseFloat(r.loads)||0),0);
+  const tc=d.prod.reduce((s,r)=>s+(parseFloat(r.cuts)||0),0);
+  const pad=(s,n)=>String(s||'').substring(0,n).padEnd(n);
+  return `NIGHT SHIFT DAILY REPORT — 4:30 PM – 3:00 AM
+${line}
+Date:        ${d.date}
+Lead:        ${d.lead}
+Department:  ${d.dept}
+
+${line}
+PRODUCTION
+${line}
+${pad('Job #',10)}${pad('Sequence',16)}${pad('Loads',8)}${pad('Cuts',8)}${pad('Target',8)}Notes
+${fp.map(r=>`${pad(r.job||'',10)}${pad(r.seq||'',16)}${pad(r.loads,8)}${pad(r.cuts,8)}${pad(r.target,8)}${r.notes}`).join('\n')||'(none)'}
+
+Total Loads: ${tl}   Total Cuts: ${tc}
+
+${line}
+TEAM ATTENDANCE
+${line}
+${pad('Name',24)}${pad('Present',12)}Notes
+${fa.map(r=>`${pad(r.name,24)}${pad(r.present,12)}${r.note}`).join('\n')||'(none)'}
+
+${line}
+ISSUES / INCIDENTS
+${line}
+${pad('Time',10)}${pad('Issue',28)}${pad('Action',20)}Resolved?
+${fi2.map(r=>`${pad(r.time,10)}${pad(r.issue,28)}${pad(r.action,20)}${r.resolved}`).join('\n')||'(none)'}
+
+${line}
+GENERAL NOTES
+${line}
+${d.notes||'(none)'}
+
+DAY SHIFT HANDOFF
+${d.handoff||'(none)'}
+
+${line}
+Lead Signature: ______________________   Date: ____________`;
+}
+
+function copyReport(){
+  navigator.clipboard.writeText(buildReportText(reportData)).then(()=>{
+    const btn=document.getElementById('copy-btn');
+    if(btn){btn.textContent='✅ Copied!';btn.classList.add('success');}
+    setTimeout(()=>{if(btn){btn.textContent='📋 Copy Report as Text';btn.classList.remove('success');}},2200);
+  }).catch(()=>alert('Could not copy automatically.'));
+}
+
+function saveToHistory(){
+  const snap={...JSON.parse(JSON.stringify(reportData)),savedAt:new Date().toISOString()};
+  history.unshift(snap);
+  if(history.length>30) history=history.slice(0,30); // keep last 30
+  save('ld_history',history);
+  openModal('Report Saved ✅',`
+    <p style="color:var(--text2);margin-bottom:16px">Saved to History. You can view and copy past reports from the History tab.</p>
+    <button class="modal-btn primary" onclick="closeModal();switchTab('history')">View History</button>
+    <button class="modal-btn cancel" onclick="closeModal()">Stay Here</button>
+  `);
+}
+
+function clearReport(){
+  if(!confirm('Start a new report? Current data will be cleared.')) return;
+  reportData=mkReport();
+  save('ld_report',reportData);
+  renderReport();
+}
+
+// ══════════════════════════════════════════════
+//  HISTORY TAB
+// ══════════════════════════════════════════════
+let histDetail=null;
+
+function renderHistory(){
+  const el=document.getElementById('tab-history');
+  if(histDetail!==null){
+    const d=history[histDetail];
+    if(!d){histDetail=null;renderHistory();return;}
+    const tl=d.prod.reduce((s,r)=>s+(parseFloat(r.loads)||0),0);
+    const tc=d.prod.reduce((s,r)=>s+(parseFloat(r.cuts)||0),0);
+    const fp=d.prod.filter(r=>r.job||r.seq||r.material);
+    const fa=d.att.filter(r=>r.name);
+    const fi2=d.issues.filter(r=>r.issue);
+    el.innerHTML=`<div class="hist-detail">
+      <button class="hist-back" onclick="histDetail=null;renderHistory()">← Back to History</button>
+      <h2 style="font-size:17px;font-weight:800;margin-bottom:2px">${esc(d.date)}</h2>
+      <div style="font-size:12px;color:var(--text2);margin-bottom:14px">Lead: ${esc(d.lead)} · ${esc(d.dept)}</div>
+
+      <div class="hist-section">
+        <h4>Production · Loads: ${tl} · Cuts: ${tc}</h4>
+        ${fp.map(r=>`<div class="hist-row"><span style="flex:2">${esc(r.job||r.material||'')}</span><span style="flex:2">${esc(r.seq||'')}</span><span>L:${r.loads}</span><span>C:${r.cuts}</span></div>`).join('')||'<div class="hist-row" style="color:var(--muted)">(none)</div>'}
+      </div>
+
+      <div class="hist-section">
+        <h4>Attendance</h4>
+        ${fa.map(r=>`<div class="hist-row"><span style="flex:2">${esc(r.name)}</span><span class="pill ${r.present==='✓'?'present':'absent'}">${esc(r.present)}</span><span style="flex:2;font-size:12px">${esc(r.note)}</span></div>`).join('')||'<div class="hist-row" style="color:var(--muted)">(none)</div>'}
+      </div>
+
+      <div class="hist-section">
+        <h4>Issues</h4>
+        ${fi2.map(r=>`<div class="hist-row" style="flex-direction:column;gap:2px"><b>${esc(r.time)} — ${esc(r.issue)}</b><span>${esc(r.action)}</span></div>`).join('')||'<div class="hist-row" style="color:var(--muted)">(none)</div>'}
+      </div>
+
+      ${d.notes?`<div class="hist-section"><h4>Notes</h4><div style="font-size:13px;color:var(--text2)">${esc(d.notes)}</div></div>`:''}
+      ${d.handoff?`<div class="hist-section"><h4>Day Shift Handoff</h4><div style="font-size:13px;color:var(--text2)">${esc(d.handoff)}</div></div>`:''}
+
+      <button class="btn-primary" onclick="copyHistReport(${histDetail})">📋 Copy This Report</button>
+      <button class="btn-ghost" style="color:var(--red);border-color:var(--red)" onclick="deleteHistReport(${histDetail})">🗑 Delete This Report</button>
+      <div style="height:20px"></div>
+    </div>`;
+    return;
+  }
+
+  if(history.length===0){
+    el.innerHTML=`<div style="text-align:center;padding:60px 24px;color:var(--muted)">
+      <div style="font-size:40px;margin-bottom:12px">🗂</div>
+      <div style="font-weight:700;font-size:15px;margin-bottom:6px">No saved reports yet</div>
+      <div style="font-size:13px">Fill out the Daily Report and tap "Save to History"</div>
+    </div>`;
+    return;
+  }
+
+  let html=`<div style="padding:10px 14px 4px;display:flex;justify-content:space-between;align-items:center">
+    <div style="font-size:13px;color:var(--text2)">${history.length} saved report${history.length!==1?'s':''}</div>
+    <button onclick="clearAllHistory()" style="background:none;border:none;color:var(--red);font-size:12px;cursor:pointer;font-family:inherit">Clear All</button>
+  </div>`;
+  history.forEach((d,i)=>{
+    const tl=d.prod.reduce((s,r)=>s+(parseFloat(r.loads)||0),0);
+    const tc=d.prod.reduce((s,r)=>s+(parseFloat(r.cuts)||0),0);
+    const saved=d.savedAt?new Date(d.savedAt).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+    html+=`<div class="hist-card" onclick="histDetail=${i};renderHistory()">
+      <h3>${esc(d.date)}</h3>
+      <div class="meta">${esc(d.lead)}${d.dept?' · '+esc(d.dept):''}</div>
+      <div class="stats">
+        <div class="stat">Loads: <b>${tl}</b></div>
+        <div class="stat">Cuts: <b>${tc}</b></div>
+        ${saved?`<div class="stat" style="margin-left:auto">Saved ${saved}</div>`:''}
+      </div>
+    </div>`;
+  });
+  el.innerHTML=html;
+}
+
+function copyHistReport(i){
+  navigator.clipboard.writeText(buildReportText(history[i])).then(()=>alert('Copied!')).catch(()=>alert('Could not copy.'));
+}
+
+function deleteHistReport(i){
+  if(!confirm('Delete this report?')) return;
+  history.splice(i,1);
+  save('ld_history',history);
+  histDetail=null;
+  renderHistory();
+}
+
+function clearAllHistory(){
+  if(!confirm('Delete all saved reports?')) return;
+  history=[];
+  save('ld_history',history);
+  renderHistory();
+}
+
+// ══════════════════════════════════════════════
+//  SETTINGS TAB
+// ══════════════════════════════════════════════
+function renderSettings(){
+  const s=settings;
+  const nameInputs=s.teamNames.map((n,i)=>`
+    <div style="margin-bottom:6px">
+      <input class="fi" id="tn_${i}" value="${esc(n)}" placeholder="Team member ${i+1}" oninput="onTeamName(${i},this.value)">
+    </div>`).join('');
+
+  document.getElementById('tab-settings').innerHTML=`
+    <div class="sec-head" style="margin-top:14px">👤 YOUR INFO</div>
+    <div class="sec-body">
+      <div style="margin-bottom:10px">
+        <label class="fl">Your Name (auto-fills reports)</label>
+        <input class="fi" id="s_lead" value="${esc(s.lead)}" placeholder="Your name" oninput="onSetting('lead',this.value)">
+      </div>
+      <div>
+        <label class="fl">Department (auto-fills reports)</label>
+        <input class="fi" id="s_dept" value="${esc(s.dept)}" placeholder="e.g. Fabrication" oninput="onSetting('dept',this.value)">
+      </div>
+    </div>
+
+    <div class="sec-head mt-12">👥 TEAM NAMES (pre-fill attendance)</div>
+    <div class="sec-body">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:10px">These names will auto-fill the attendance table in new reports.</div>
+      ${nameInputs}
+    </div>
+
+    <div class="sec-head mt-12">🔄 RESET</div>
+    <div class="sec-body">
+      <button class="btn-ghost" style="color:var(--red);border-color:var(--red)" onclick="resetChecklist()">Reset Tonight's Checklist</button>
+      <button class="btn-ghost" style="color:var(--red);border-color:var(--red);margin-top:8px" onclick="clearReport()">Clear Current Report</button>
+    </div>
+    <div style="height:20px"></div>
+  `;
+}
+
+function onSetting(key,val){
+  settings[key]=val;
+  save('ld_settings',settings);
+  // also update live report
+  if(key==='lead') reportData.lead=val;
+  if(key==='dept') reportData.dept=val;
+  save('ld_report',reportData);
+}
+
+function onTeamName(i,val){
+  settings.teamNames[i]=val;
+  save('ld_settings',settings);
+}
+
+// ══════════════════════════════════════════════
+//  TAB SWITCHING
+// ══════════════════════════════════════════════
+const TABS=['checklist','report','weekly','history','settings'];
+function switchTab(tab){
+  TABS.forEach(t=>{
+    document.getElementById('tab-'+t).style.display=t===tab?'':'none';
+  });
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>{
+    b.classList.toggle('active',TABS[i]===tab);
+  });
+  if(tab==='report')   renderReport();
+  if(tab==='weekly')   renderWeekly();
+  if(tab==='history')  renderHistory();
+  if(tab==='settings') renderSettings();
+}
+
+// ══════════════════════════════════════════════
+//  WEEKLY SUMMARY — Python & SPG per machine
+// ══════════════════════════════════════════════
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MACHINE_TARGET=30; // per machine per day
+const MACHINES=['python','spg'];
+const MACHINE_LABELS={python:'Python',spg:'SPG'};
+const PROD_HOURS=9.5;
+
+function mkDayMachine(){ return {seqs:[{job:'',seq:'',pieces:''}],down:false,downReason:''}; }
+function mkWeek(){
+  const weekStart=getWeekStart();
+  return {
+    weekStart:weekStart.toISOString().split('T')[0],
+    lead:settings.lead, dept:settings.dept,
+    days:DAYS.map((name,di)=>{
+      const dayDate=new Date(weekStart);
+      dayDate.setDate(dayDate.getDate()+di);
+      const label=dayDate.toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+      return {name,date:label,python:mkDayMachine(),spg:mkDayMachine(),note:''};
+    })
+  };
+}
+
+function getWeekStart(){
+  const now=new Date();
+  const day=now.getDay();
+  const diff=day===0?-6:1-day;
+  const mon=new Date(now);
+  mon.setDate(now.getDate()+diff);
+  mon.setHours(0,0,0,0);
+  return mon;
+}
+
+let weekData=load('ld_week',null);
+if(!weekData||weekData.weekStart!==getWeekStart().toISOString().split('T')[0]||!weekData.days[0].python){
+  weekData=mkWeek();
+  save('ld_week',weekData);
+}
+
+function machinePieces(m){ return m.down?0:m.seqs.reduce((s,r)=>s+(parseInt(r.pieces)||0),0); }
+function dayTotal(day){ return machinePieces(day.python)+machinePieces(day.spg); }
+function dayMachineEff(m){ const p=machinePieces(m); return m.down?null:Math.round(p/MACHINE_TARGET*100); }
+function weekMachinePieces(mkey){ return weekData.days.reduce((s,d)=>s+machinePieces(d[mkey]),0); }
+function weekMachineEff(mkey){ const p=weekMachinePieces(mkey); const activeDays=weekData.days.filter(d=>!d[mkey].down).length||1; return Math.round(p/(MACHINE_TARGET*activeDays)*100); }
+function weekTotalPieces(){ return weekMachinePieces('python')+weekMachinePieces('spg'); }
+function weekTotalTarget(){ return weekData.days.reduce((s,d)=>s+(!d.python.down?MACHINE_TARGET:0)+(!d.spg.down?MACHINE_TARGET:0),0); }
+function weekTotalEff(){ const t=weekTotalTarget(); return t>0?Math.round(weekTotalPieces()/t*100):0; }
+
+function effColor(e){ if(e===null)return'var(--muted)'; return e>=100?'var(--green)':e>=80?'var(--accent)':'var(--red)'; }
+function effBarColor(e){ if(e===null)return'var(--border)'; return e>=100?'var(--green)':e>=80?'linear-gradient(90deg,var(--accent),#22C55E)':'linear-gradient(90deg,var(--red),var(--accent))'; }
+function saveWeek(){ save('ld_week',weekData); }
+
+function addSeq(di,mkey){
+  weekData.days[di][mkey].seqs.push({job:'',seq:'',pieces:''});
+  saveWeek(); renderWeekly();
+}
+function removeSeq(di,mkey,si){
+  if(weekData.days[di][mkey].seqs.length<=1) return;
+  weekData.days[di][mkey].seqs.splice(si,1);
+  saveWeek(); renderWeekly();
+}
+function toggleDown(di,mkey){
+  weekData.days[di][mkey].down=!weekData.days[di][mkey].down;
+  saveWeek(); renderWeekly();
+}
+function onWeekInput(e,di,mkey,si,field){
+  if(field==='note') weekData.days[di].note=e.target.value;
+  else if(field==='downReason') weekData.days[di][mkey].downReason=e.target.value;
+  else weekData.days[di][mkey].seqs[si][field]=e.target.value;
+  saveWeek();
+  // live-update totals
+  liveUpdateWeek(di);
+}
+function liveUpdateWeek(di){
+  const day=weekData.days[di];
+  const tot=dayTotal(day);
+  const pe=dayMachineEff(day.python), se=dayMachineEff(day.spg);
+  const combined=Math.round(tot/((!day.python.down?MACHINE_TARGET:0)+(!day.spg.down?MACHINE_TARGET:0)||1)*100);
+  const el=id=>document.getElementById(id);
+  if(el(`d${di}_total`)) el(`d${di}_total`).textContent=tot;
+  if(el(`d${di}_eff`)){el(`d${di}_eff`).textContent=combined+'%';el(`d${di}_eff`).style.color=effColor(combined);}
+  if(el(`d${di}_bar`)){el(`d${di}_bar`).style.width=Math.min(combined,100)+'%';el(`d${di}_bar`).style.background=effBarColor(combined);}
+  // week totals
+  const wtp=weekTotalPieces(),wte=weekTotalEff();
+  const pyW=weekMachinePieces('python'),spgW=weekMachinePieces('spg');
+  const pyWe=weekMachineEff('python'),spgWe=weekMachineEff('spg');
+  if(el('wk_py_pieces'))el('wk_py_pieces').textContent=pyW;
+  if(el('wk_spg_pieces'))el('wk_spg_pieces').textContent=spgW;
+  if(el('wk_total_pieces'))el('wk_total_pieces').textContent=wtp;
+  if(el('wk_py_eff')){el('wk_py_eff').textContent=pyWe+'%';el('wk_py_eff').style.color=effColor(pyWe);}
+  if(el('wk_spg_eff')){el('wk_spg_eff').textContent=spgWe+'%';el('wk_spg_eff').style.color=effColor(spgWe);}
+  if(el('wk_total_eff')){el('wk_total_eff').textContent=wte+'%';el('wk_total_eff').style.color=effColor(wte);}
+  if(el('week_eff_bar')){el('week_eff_bar').style.width=Math.min(wte,100)+'%';el('week_eff_bar').style.background=effBarColor(wte);}
+}
+
+function syncFromHistory(){ weekData=mkWeek(); saveWeek(); renderWeekly(); }
+
+function machineSeqRows(di,mkey,m){
+  if(m.down) return `
+    <div style="padding:10px;background:#2D1515;border:1px solid var(--red);border-radius:8px;margin-bottom:8px">
+      <div style="color:var(--red);font-weight:700;font-size:13px;margin-bottom:6px">⛔ Machine Down / No Material</div>
+      <input class="fi" value="${esc(m.downReason)}" placeholder="Reason (e.g. no material, maintenance...)" oninput="onWeekInput(event,${di},'${mkey}',0,'downReason')" style="font-size:13px">
+    </div>`;
+  return `
+    <div class="seq-row-header" style="grid-template-columns:2fr 2fr 1fr auto">
+      <span>Job #</span><span>Sequence</span><span>Pieces</span><span></span>
+    </div>
+    ${m.seqs.map((s,si)=>`
+      <div class="seq-row" style="grid-template-columns:2fr 2fr 1fr auto;margin-bottom:4px">
+        <input class="fi" value="${esc(s.job)}" placeholder="4602" oninput="onWeekInput(event,${di},'${mkey}',${si},'job')" style="font-size:13px;padding:7px 8px">
+        <input class="fi" value="${esc(s.seq)}" placeholder="2-MZ717" oninput="onWeekInput(event,${di},'${mkey}',${si},'seq')" style="font-size:13px;padding:7px 8px">
+        <input class="fi" value="${esc(s.pieces)}" placeholder="0" oninput="onWeekInput(event,${di},'${mkey}',${si},'pieces')" style="font-size:13px;padding:7px 8px;text-align:center" inputmode="numeric">
+        <button class="del-btn" onclick="removeSeq(${di},'${mkey}',${si})">🗑</button>
+      </div>`).join('')}
+    <button class="add-seq-btn" onclick="addSeq(${di},'${mkey}')">+ Add Sequence</button>`;
+}
+
+function renderWeekly(){
+  const wtp=weekTotalPieces(), wte=weekTotalEff();
+  const pyW=weekMachinePieces('python'), spgW=weekMachinePieces('spg');
+  const pyWe=weekMachineEff('python'), spgWe=weekMachineEff('spg');
+  const wkTarget=weekTotalTarget();
+
+  let html=`
+  <div class="week-header">
+    <div class="flex-row" style="justify-content:space-between;margin-bottom:12px">
+      <div>
+        <div style="font-size:10px;font-weight:700;color:var(--accent);letter-spacing:.1em;text-transform:uppercase">Week of</div>
+        <div style="font-weight:800;font-size:15px">${weekData.weekStart?new Date(weekData.weekStart+'T12:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}):''}</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:1px">${weekData.lead||settings.lead||'—'} · ${weekData.dept||settings.dept||'—'}</div>
+      </div>
+      <button onclick="syncFromHistory()" style="background:var(--blue);color:#fff;border:none;border-radius:8px;padding:7px 11px;font-size:11px;font-weight:700;font-family:inherit;cursor:pointer;text-align:center;line-height:1.4">🔄 Sync<br>History</button>
+    </div>
+
+    <!-- Machine totals -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+      <div style="background:var(--surface);border:1px solid #1d4ed8;border-radius:10px;padding:10px">
+        <div style="font-size:10px;font-weight:700;color:#60a5fa;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px">🐍 Python</div>
+        <div style="font-size:22px;font-weight:800;color:var(--text)" id="wk_py_pieces">${pyW}</div>
+        <div style="font-size:11px;color:var(--muted)">/ ${MACHINE_TARGET*6} target</div>
+        <div style="font-size:13px;font-weight:700;margin-top:4px" id="wk_py_eff" style="color:${effColor(pyWe)}">${pyWe}% eff</div>
+        <div class="prog-bar-track" style="margin-top:5px"><div style="height:100%;border-radius:99px;width:${Math.min(pyWe,100)}%;background:${effBarColor(pyWe)}"></div></div>
+      </div>
+      <div style="background:var(--surface);border:1px solid #7c3aed;border-radius:10px;padding:10px">
+        <div style="font-size:10px;font-weight:700;color:#a78bfa;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px">⚙️ SPG</div>
+        <div style="font-size:22px;font-weight:800;color:var(--text)" id="wk_spg_pieces">${spgW}</div>
+        <div style="font-size:11px;color:var(--muted)">/ ${MACHINE_TARGET*6} target</div>
+        <div style="font-size:13px;font-weight:700;margin-top:4px" id="wk_spg_eff" style="color:${effColor(spgWe)}">${spgWe}% eff</div>
+        <div class="prog-bar-track" style="margin-top:5px"><div style="height:100%;border-radius:99px;width:${Math.min(spgWe,100)}%;background:${effBarColor(spgWe)}"></div></div>
+      </div>
+    </div>
+
+    <!-- Combined totals -->
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-size:10px;font-weight:700;color:var(--accent);letter-spacing:.08em;text-transform:uppercase">Combined Total</div>
+          <div style="font-size:22px;font-weight:800" id="wk_total_pieces">${wtp}</div>
+          <div style="font-size:11px;color:var(--muted)">/ ${wkTarget} target · <span id="wk_total_eff" style="font-weight:700;color:${effColor(wte)}">${wte}%</span> efficiency</div>
+        </div>
+        <div style="text-align:right;font-size:12px;color:var(--muted)">
+          <div>${PROD_HOURS}h / day</div>
+          <div style="color:var(--accent);font-weight:700">${PROD_HOURS*6}h week</div>
+        </div>
+      </div>
+      <div class="prog-bar-track" style="margin-top:8px;height:10px">
+        <div id="week_eff_bar" style="height:100%;border-radius:99px;width:${Math.min(wte,100)}%;background:${effBarColor(wte)};transition:width .4s ease"></div>
+      </div>
+    </div>
+  </div>`;
+
+  // Day cards
+  weekData.days.forEach((day,di)=>{
+    const tot=dayTotal(day);
+    const dayTarget=(!day.python.down?MACHINE_TARGET:0)+(!day.spg.down?MACHINE_TARGET:0);
+    const combined=dayTarget>0?Math.round(tot/dayTarget*100):0;
+    const pyPcs=machinePieces(day.python), spgPcs=machinePieces(day.spg);
+    const pyE=dayMachineEff(day.python), spgE=dayMachineEff(day.spg);
+
+    html+=`
+    <div class="day-card">
+      <div class="day-card-header" onclick="toggleDayCard(${di})">
+        <div style="flex:1">
+          <h3>${day.name} <span style="font-size:11px;color:var(--muted);font-weight:400">${day.date.split(',')[1]||''}</span></h3>
+          <div style="display:flex;gap:12px;margin-top:4px;flex-wrap:wrap">
+            <span style="font-size:12px;color:#60a5fa;font-weight:600">🐍 ${day.python.down?'<span style="color:var(--red)">Down</span>':pyPcs+' pcs'}</span>
+            <span style="font-size:12px;color:#a78bfa;font-weight:600">⚙️ ${day.spg.down?'<span style="color:var(--red)">Down</span>':spgPcs+' pcs'}</span>
+            <span style="font-size:12px;font-weight:700" id="d${di}_eff" style="color:${effColor(combined)}">${combined}% combined</span>
+          </div>
+          <div class="eff-bar-track" style="width:160px;margin-top:5px">
+            <div id="d${di}_bar" class="eff-bar-fill" style="width:${Math.min(combined,100)}%;background:${effBarColor(combined)}"></div>
+          </div>
+        </div>
+        <div style="text-align:right;flex-shrink:0">
+          <div style="font-size:18px;color:var(--muted);transition:transform .2s" id="d${di}_chevron">›</div>
+          <div style="font-size:13px;font-weight:800;color:var(--text)" id="d${di}_total">${tot}</div>
+          <div style="font-size:10px;color:var(--muted)">/ ${dayTarget} pcs</div>
+        </div>
+      </div>
+      <div id="d${di}_body" style="display:none">
+        <div class="day-card-body">
+
+          <!-- PYTHON -->
+          <div style="margin-bottom:14px">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+              <div style="font-size:12px;font-weight:700;color:#60a5fa;letter-spacing:.06em">🐍 PYTHON · ${day.python.down?'<span style="color:var(--red)">DOWN</span>':machinePieces(day.python)+' pcs · '+(pyE!==null?pyE+'%':'—')}</div>
+              <button onclick="toggleDown(${di},'python')" style="background:${day.python.down?'#14532D':'#7F1D1D'};color:${day.python.down?'var(--green)':'#FCA5A5'};border:none;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit">${day.python.down?'✓ Back Up':'⛔ Mark Down'}</button>
+            </div>
+            ${machineSeqRows(di,'python',day.python)}
+          </div>
+
+          <!-- SPG -->
+          <div style="border-top:1px solid var(--border);padding-top:12px;margin-bottom:10px">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+              <div style="font-size:12px;font-weight:700;color:#a78bfa;letter-spacing:.06em">⚙️ SPG · ${day.spg.down?'<span style="color:var(--red)">DOWN</span>':machinePieces(day.spg)+' pcs · '+(spgE!==null?spgE+'%':'—')}</div>
+              <button onclick="toggleDown(${di},'spg')" style="background:${day.spg.down?'#14532D':'#7F1D1D'};color:${day.spg.down?'var(--green)':'#FCA5A5'};border:none;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit">${day.spg.down?'✓ Back Up':'⛔ Mark Down'}</button>
+            </div>
+            ${machineSeqRows(di,'spg',day.spg)}
+          </div>
+
+          <!-- Day combined totals -->
+          <div class="day-totals" style="flex-wrap:wrap;gap:8px">
+            <span>🐍 Python: <b style="color:#60a5fa">${pyPcs}</b></span>
+            <span>⚙️ SPG: <b style="color:#a78bfa">${spgPcs}</b></span>
+            <span>Combined: <b style="color:var(--accent)">${tot}</b></span>
+            <span>Target: <b>${dayTarget}</b></span>
+            <span>Eff: <b class="${combined>=100?'eff-good':combined<80?'eff-bad':''}">${combined}%</b></span>
+          </div>
+
+          <!-- Day note -->
+          <div style="margin-top:10px">
+            <label class="fl">Day Notes</label>
+            <textarea class="fi" rows="2" placeholder="Any notes for this day..." oninput="onWeekInput(event,${di},'python',0,'note')">${esc(day.note)}</textarea>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  });
+
+  html+=`
+  <div style="padding:0 14px">
+    <button class="btn-primary" id="copy-week-btn" onclick="copyWeeklySummary()">📋 Copy Weekly Summary</button>
+    <button class="btn-primary blue" onclick="saveWeekToHistory()" style="margin-top:8px">💾 Save Weekly Report</button>
+    <button class="btn-ghost" onclick="resetWeek()">🔄 Start New Week</button>
+    <div style="height:20px"></div>
+  </div>`;
+
+  document.getElementById('tab-weekly').innerHTML=html;
+}
+
+function toggleDayCard(di){
+  const body=document.getElementById(`d${di}_body`);
+  const chev=document.getElementById(`d${di}_chevron`);
+  if(!body) return;
+  const open=body.style.display==='none';
+  body.style.display=open?'':'none';
+  if(chev) chev.style.transform=open?'rotate(90deg)':'';
+}
+
+function copyWeeklySummary(){
+  const line='─'.repeat(54);
+  const pad=(s,n)=>String(s||'').substring(0,n).padEnd(n);
+  const pyW=weekMachinePieces('python'),spgW=weekMachinePieces('spg');
+  const pyWe=weekMachineEff('python'),spgWe=weekMachineEff('spg');
+  const wtp=weekTotalPieces(),wte=weekTotalEff();
+
+  let text=`WEEKLY PRODUCTION SUMMARY
+${line}
+Week of:      ${weekData.weekStart?new Date(weekData.weekStart+'T12:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}):''}
+Lead:         ${weekData.lead||settings.lead||''}
+Department:   ${weekData.dept||settings.dept||''}
+Target/Machine/Day: ${MACHINE_TARGET} pcs · Productive Hrs/Day: ${PROD_HOURS}h
+
+${line}
+MACHINE TOTALS
+${line}
+${pad('Machine',12)}${pad('Pieces',10)}${pad('Target',10)}${pad('Efficiency',12)}Status
+${pad('Python',12)}${pad(pyW,10)}${pad(MACHINE_TARGET*6,10)}${pad(pyWe+'%',12)}Active
+${pad('SPG',12)}${pad(spgW,10)}${pad(MACHINE_TARGET*6,10)}${pad(spgWe+'%',12)}Active
+${pad('COMBINED',12)}${pad(wtp,10)}${pad(weekTotalTarget(),10)}${wte}%
+
+${line}
+DAILY BREAKDOWN
+${line}
+${pad('Day',12)}${pad('Python',10)}${pad('SPG',10)}${pad('Total',10)}${pad('Target',10)}Eff%
+`;
+  weekData.days.forEach(d=>{
+    const py=machinePieces(d.python), spg=machinePieces(d.spg), tot=py+spg;
+    const tgt=(!d.python.down?MACHINE_TARGET:0)+(!d.spg.down?MACHINE_TARGET:0);
+    const eff=tgt>0?Math.round(tot/tgt*100):0;
+    const pyStr=d.python.down?'DOWN':String(py);
+    const spgStr=d.spg.down?'DOWN':String(spg);
+    text+=`${pad(d.name,12)}${pad(pyStr,10)}${pad(spgStr,10)}${pad(tot,10)}${pad(tgt,10)}${eff}%\n`;
+  });
+
+  text+=`\n${line}\nJOB / SEQUENCE DETAIL\n${line}\n`;
+  weekData.days.forEach(d=>{
+    const pySeqs=d.python.seqs.filter(s=>s.job||s.seq||s.pieces);
+    const spgSeqs=d.spg.seqs.filter(s=>s.job||s.seq||s.pieces);
+    if(!pySeqs.length&&!spgSeqs.length&&!d.python.down&&!d.spg.down) return;
+    text+=`\n${d.name}\n`;
+    if(d.python.down) text+=`  Python: DOWN${d.python.downReason?' — '+d.python.downReason:''}\n`;
+    else if(pySeqs.length){
+      text+=`  Python:\n  ${pad('Job #',10)}${pad('Sequence',16)}Pieces\n`;
+      pySeqs.forEach(s=>{ text+=`  ${pad(s.job,10)}${pad(s.seq,16)}${s.pieces}\n`; });
+    }
+    if(d.spg.down) text+=`  SPG: DOWN${d.spg.downReason?' — '+d.spg.downReason:''}\n`;
+    else if(spgSeqs.length){
+      text+=`  SPG:\n  ${pad('Job #',10)}${pad('Sequence',16)}Pieces\n`;
+      spgSeqs.forEach(s=>{ text+=`  ${pad(s.job,10)}${pad(s.seq,16)}${s.pieces}\n`; });
+    }
+    if(d.note) text+=`  Note: ${d.note}\n`;
+  });
+
+  text+=`\n${line}\nLead Signature: ______________________   Date: ____________`;
+
+  navigator.clipboard.writeText(text).then(()=>{
+    const btn=document.getElementById('copy-week-btn');
+    if(btn){btn.textContent='✅ Copied!';btn.style.background='#16a34a';btn.style.color='#fff';}
+    setTimeout(()=>{if(btn){btn.textContent='📋 Copy Weekly Summary';btn.style.background='';btn.style.color='';}},2200);
+  }).catch(()=>alert('Could not copy.'));
+}
+
+function saveWeekToHistory(){
+  const snap={...JSON.parse(JSON.stringify(weekData)),type:'weekly',savedAt:new Date().toISOString()};
+  history.unshift(snap);
+  if(history.length>30) history=history.slice(0,30);
+  save('ld_history',history);
+  openModal('Weekly Report Saved ✅',`
+    <p style="color:var(--text2);margin-bottom:16px">Saved to History tab.</p>
+    <button class="modal-btn primary" onclick="closeModal();switchTab('history')">View History</button>
+    <button class="modal-btn cancel" onclick="closeModal()">Stay Here</button>
+  `);
+}
+
+function resetWeek(){
+  if(!confirm('Start a new week? Current weekly data will be cleared.')) return;
+  weekData=mkWeek();
+  saveWeek();
+  renderWeekly();
+}
+
+// ══════════════════════════════════════════════
+//  INSTALL BANNER
+// ══════════════════════════════════════════════
+if(window.navigator.standalone||window.matchMedia('(display-mode: standalone)').matches){
+  document.getElementById('install-banner').style.display='none';
+}else{
+  document.getElementById('dismiss-banner').onclick=()=>{
+    document.getElementById('install-banner').style.display='none';
+  };
+}
+
+// ══════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════
+renderChecklist();
+</script>
+</body>
+</html>
